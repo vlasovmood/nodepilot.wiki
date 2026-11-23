@@ -83,7 +83,7 @@ The panel counts failed sign-ins separately for each username and each client IP
 - Failed sign-ins are written to the audit log as `auth:login` with outcome `denied` (severity `warning`). Attempts rejected because of a lockout are logged with outcome `locked` (severity `critical`).
 - Password hashes are Argon2id. For an unknown username the panel still runs a hash so the response time does not reveal which usernames exist.
 
-The client IP is the TCP peer address. The panel trusts the first address in `X-Forwarded-For` only when the request comes from a reverse proxy on the same machine (loopback). If your proxy runs on another host, every sign-in appears to come from the proxy's address, and one attacker can lock out everyone by IP. Run the proxy on the panel host in that case.
+The client IP is the TCP peer address unless the request comes from a trusted reverse proxy: loopback, or an address listed in `NODEPILOT_TRUSTED_PROXIES`. Then the panel reads `X-Forwarded-For` from the right and takes the first address that is not a trusted proxy, so clients cannot spoof it. If your proxy runs on another host, add it to `NODEPILOT_TRUSTED_PROXIES`; otherwise every sign-in appears to come from the proxy and one attacker could lock out everyone by IP.
 
 ## Panel SSH key
 
@@ -218,21 +218,19 @@ Options:
 After sealing, reload the Security page: the **Master key** card should show the source as sealed ("systemd credential"). The card also shows whether a TPM and `systemd-creds` were found, and warns if a plaintext copy is still in the data directory.
 
 > [!NOTE]
-> The default systemd unit sets `PrivateDevices=true`, so the panel process may not see `/dev/tpmrm0` and the card can report the TPM as "not found" even on a machine where sealing works. The script checks the TPM itself with `systemd-creds has-tpm2`.
+> The default systemd unit sets `PrivateDevices=true`, which hides `/dev/tpm*` from the panel. The card therefore also checks `/sys/class/tpm`, and a key that already comes from a systemd credential counts as TPM-backed. The script checks the TPM itself with `systemd-creds has-tpm2`.
 
 If the TPM or the motherboard fails, the sealed credential cannot be decrypted. Restore the key from your offline backup to `/var/lib/nodepilot/master.key`, remove the drop-in and restart.
 
 ### Running the CLI with a sealed key
 
-CLI commands such as `nodepilot user reset-2fa`, `nodepilot token create` and `nodepilot mcp` open the same database and need the master key too. Outside the service there is no `$CREDENTIALS_DIRECTORY`, so after sealing they fail with "master key not found". One way is to run the command as a transient unit that loads the same credential:
+CLI commands such as `nodepilot user reset-2fa`, `nodepilot token create` and `nodepilot mcp` open the same database and need the master key too. Outside the service there is no `$CREDENTIALS_DIRECTORY`, so when the key is sealed (`/etc/nodepilot/master.key.cred` exists and there is no `master.key` in the data directory) the CLI runs itself again through `systemd-run`: systemd decrypts the credential, and the command runs as the owner of the data directory, so database files keep the service's ownership. Just use `sudo`:
 
 ```sh
-sudo systemd-run --pipe --wait -p User=nodepilot \
-  -p LoadCredentialEncrypted=master.key:/etc/nodepilot/master.key.cred \
-  /var/lib/nodepilot/bin/nodepilot user reset-2fa alice --data-dir /var/lib/nodepilot
+sudo nodepilot --data-dir /var/lib/nodepilot user reset-2fa alice
 ```
 
-Alternatively, unseal, run the command and seal again.
+Without `sudo` the command stops with "the master key is sealed in the TPM; run this command with sudo". If you keep the credential elsewhere, point `NODEPILOT_MASTER_KEY_CRED` at it.
 
 ### Docker
 

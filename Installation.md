@@ -168,7 +168,7 @@ Notes:
 - To keep the master key outside the data volume, mount it as a file (for example a Docker secret) and point `NODEPILOT_MASTER_KEY_FILE` at it, for example `-e NODEPILOT_MASTER_KEY_FILE=/run/secrets/nodepilot_master_key`. The file must be readable by the `nodepilot` user in the container.
 - The panel does not update itself in a container. To update, rebuild the image from a newer checkout and recreate the container with the same volume. See [Updates](Updates#docker).
 - The Dockerfile builds an x86_64 binary (`x86_64-unknown-linux-musl`). On ARM64 hosts, use the `nodepilot-linux-aarch64` release binary instead.
-- The panel trusts `X-Forwarded-For` only from a loopback peer. A proxy that reaches the container over a Docker network is not loopback, so the login lockout and the audit log see the proxy's address, not the client's.
+- A proxy that reaches the container over a Docker network is not loopback. Add its address or network to `NODEPILOT_TRUSTED_PROXIES` (for example `172.18.0.0/16`), otherwise the login lockout and the audit log see the proxy's address instead of the client's.
 
 Run CLI commands inside the running container:
 
@@ -232,7 +232,7 @@ Things the proxy must handle:
 
 - **WebSockets.** The web terminal uses a WebSocket at `/api/servers/{id}/terminal`.
 - **Large request bodies.** File uploads through the file manager are allowed up to 512 MiB.
-- **Client address.** The panel reads the client IP from the **first** entry of `X-Forwarded-For`, and only when the request comes from a loopback address (a proxy on the same host). The proxy must overwrite that header, not append to it. Otherwise a client could set its own value and get around the per-IP login lockout.
+- **Client address.** The panel reads `X-Forwarded-For` only when the request comes from a trusted proxy: loopback, plus anything listed in `NODEPILOT_TRUSTED_PROXIES` (see [Configuration](Configuration)). It walks the header from the right and takes the first address that is not a trusted proxy, so a client cannot spoof its address even when the proxy appends to the header.
 
 ### Caddy
 

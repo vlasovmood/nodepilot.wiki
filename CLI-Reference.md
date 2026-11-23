@@ -45,6 +45,7 @@ Runs the panel: web UI, REST API, WebSocket terminal and MCP over HTTP (`POST /a
 | `--metrics-retention-days <DAYS>` | `NODEPILOT_METRICS_RETENTION_DAYS` | `7` | Days of metric history to keep |
 | `--secure-cookies` | `NODEPILOT_SECURE_COOKIES` | off | Mark the session cookie `Secure` (env value must be `true` or `false`) |
 | `--cors-origins <LIST>` | `NODEPILOT_CORS_ORIGINS` | none | Comma-separated origins allowed to call the API cross-origin with a Bearer token |
+| `--trusted-proxies <LIST>` | `NODEPILOT_TRUSTED_PROXIES` | none | Reverse proxies on other hosts (IPs or CIDRs) whose `X-Forwarded-For` is trusted; loopback is always trusted |
 
 Details for each option are in [Configuration](Configuration#serve-options).
 

@@ -55,6 +55,14 @@ Verification is on when a public key is available: baked in at build time throug
 
 When a key is configured, an unsigned release cannot be installed: `release has no signature <asset>.sig`.
 
+Official releases from `vlasovmood/nodepilot` are signed, and their binaries carry this public key:
+
+```text
+Xg5KxeaLQPGYkLVh8i2UEFdV2VEhxVmHYk5Z0LWR0+4=
+```
+
+To check a downloaded file by hand, verify `<asset>.sig` (base64 Ed25519 signature) against that key, for example with PyNaCl: `VerifyKey(base64.b64decode(KEY)).verify(open(asset,'rb').read(), base64.b64decode(open(asset + '.sig').read()))`.
+
 ## Restart behaviour
 
 **Linux and macOS.** The panel `exec`s the new binary in the same process, with the same command-line arguments. The PID stays the same, so systemd sees no restart and the service keeps running under the same unit. Listening sockets are closed on exec and the new version binds the port again.

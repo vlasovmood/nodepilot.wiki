@@ -100,7 +100,6 @@ It needs no authentication and is generated from the same Rust types and endpoin
 - Every operation has `x-permission` with the permission it needs (`servers:read`, `exec:write`, `authenticated`). The list of areas is under `x-permission-areas`.
 - Security schemes: `bearer` (HTTP bearer, an `np_…` token) and `cookie` (`np_session`).
 - Operation IDs are derived from method and path, e.g. `GET /api/servers/{id}/stats` → `getServersIdStats`.
-- Endpoint summaries and some descriptions in the spec are currently in Russian. Schemas and field descriptions are in English.
 
 Generate a client with any OpenAPI 3.1 tool, for example:
 

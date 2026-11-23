@@ -155,7 +155,7 @@ The API returns HTTP 429 with a `Retry-After` header. After 5 failed logins with
 
 - Wait for the time shown, or restart the panel (`sudo systemctl restart nodepilot`). The counters are kept in memory only.
 - If you forgot the password, reset it: `nodepilot user passwd <user> --password '...'` (see [CLI Reference](CLI-Reference#user-passwd)).
-- If **everyone** gets locked out together, the panel probably sees all clients under one IP address. It trusts `X-Forwarded-For` only from a proxy connecting over loopback, and it takes the first address in that header. With a proxy on another host or in another container, all users share the proxy's address. Run the proxy on the same host, connected to `127.0.0.1`.
+- If **everyone** gets locked out together, the panel probably sees all clients under one IP address: the proxy's. It trusts `X-Forwarded-For` only from loopback and from `NODEPILOT_TRUSTED_PROXIES`. Add the proxy's address or network there (for example `NODEPILOT_TRUSTED_PROXIES=10.0.0.5` in `/etc/nodepilot/nodepilot.env`) and restart the panel.
 
 ### Logged in, but immediately sent back to the login page
 
@@ -179,18 +179,15 @@ Codes are accepted within ±30 seconds of the panel's clock. Check the time on t
 
 ### CLI commands fail after sealing the key in the TPM
 
-After `seal-master-key.sh`, only the systemd service receives the key, so a `nodepilot user ...` or `token ...` command from a shell fails with `master key not found`. Decrypt the credential to a temporary file on tmpfs for the duration of the command:
+After `seal-master-key.sh`, only systemd can decrypt the key. Run CLI commands with `sudo`; they detect the sealed key and re-run themselves through `systemd-run` with the credential attached:
 
 ```sh
-sudo install -d -m 0700 -o nodepilot -g nodepilot /run/nodepilot-cli
-sudo systemd-creds decrypt --name=master.key /etc/nodepilot/master.key.cred /run/nodepilot-cli/master.key
-sudo chown nodepilot:nodepilot /run/nodepilot-cli/master.key
-sudo -u nodepilot env NODEPILOT_MASTER_KEY_FILE=/run/nodepilot-cli/master.key \
-  nodepilot --data-dir /var/lib/nodepilot user reset-2fa admin
-sudo rm -rf /run/nodepilot-cli
+sudo nodepilot --data-dir /var/lib/nodepilot user reset-2fa admin
 ```
 
-Alternatively, point `NODEPILOT_MASTER_KEY_FILE` at your offline backup of the key.
+- `the master key is sealed in the TPM … run this command with sudo`: run it again with `sudo`.
+- `cannot run systemd-run …`: the host has no systemd; unseal the key (`sudo ./packaging/seal-master-key.sh --unseal`) or point `NODEPILOT_MASTER_KEY_FILE` at your offline backup of the key.
+- The credential is not at `/etc/nodepilot/master.key.cred`: set `NODEPILOT_MASTER_KEY_CRED` to its path.
 
 ## Servers
 

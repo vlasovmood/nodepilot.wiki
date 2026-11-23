@@ -27,6 +27,7 @@ The relative default is a common trap: a CLI command run from another directory 
 | `--metrics-retention-days <DAYS>` | `NODEPILOT_METRICS_RETENTION_DAYS` | `7` | How many days of metric history to keep. Older rows are purged once an hour |
 | `--secure-cookies` | `NODEPILOT_SECURE_COOKIES` | off | Adds the `Secure` flag to the session cookie. Enable when the panel is served over HTTPS |
 | `--cors-origins <LIST>` | `NODEPILOT_CORS_ORIGINS` | empty (CORS off) | Comma-separated list of exact origins allowed to call the API from a browser, e.g. `https://app.example.com,https://admin.example.com` |
+| `--trusted-proxies <LIST>` | `NODEPILOT_TRUSTED_PROXIES` | empty (loopback only) | Reverse proxies on other hosts whose `X-Forwarded-For` is trusted for the client address: comma-separated IPs or CIDRs, e.g. `10.0.0.5,172.18.0.0/16`. Loopback is always trusted |
 
 Value details:
 
