@@ -1,0 +1,1 @@
+[NodePilot](https://github.com/vlasovmood/nodepilot) · [Releases](https://github.com/vlasovmood/nodepilot/releases) · [Report a vulnerability](https://github.com/vlasovmood/nodepilot/security/advisories/new) · Apache-2.0
